@@ -171,8 +171,8 @@ GET    /api/sales
 GET    /api/sales/{id}
 PUT    /api/sales/{id}
 DELETE /api/sales/{id}
-POST   /api/sales/{id}/cancel
-POST   /api/sales/{saleId}/items/{itemId}/cancel
+PATCH  /api/sales/{id}/cancel
+PATCH  /api/sales/{saleId}/items/{itemId}/cancel
 ```
 
 The `GET /api/sales` endpoint supports:
@@ -205,11 +205,11 @@ Authorization: Bearer {token}
 Sale cancellation has an extra role rule:
 
 ```http
-POST /api/sales/{id}/cancel
-POST /api/sales/{saleId}/items/{itemId}/cancel
+PATCH /api/sales/{id}/cancel
+PATCH /api/sales/{saleId}/items/{itemId}/cancel
 ```
 
-These routes require the authenticated user to have either the `Admin` or `Manager` role. I chose this because cancellation changes the business state of an existing sale and should be restricted to privileged users.
+These routes require the authenticated user to have either the `Admin` or `Manager` role. I used `PATCH` because cancellation is a partial state transition on an existing sale instead of creating or replacing a resource.
 
 The authorization rules are implemented with ASP.NET Core attributes:
 

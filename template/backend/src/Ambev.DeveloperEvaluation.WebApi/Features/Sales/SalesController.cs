@@ -149,7 +149,7 @@ public class SalesController : BaseController
         });
     }
 
-    [HttpPost("{id}/cancel")]
+    [HttpPatch("{id}/cancel")]
     [Authorize(Roles = "Admin,Manager")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
@@ -171,7 +171,7 @@ public class SalesController : BaseController
         });
     }
 
-    [HttpPost("{saleId}/items/{itemId}/cancel")]
+    [HttpPatch("{saleId}/items/{itemId}/cancel")]
     [Authorize(Roles = "Admin,Manager")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]

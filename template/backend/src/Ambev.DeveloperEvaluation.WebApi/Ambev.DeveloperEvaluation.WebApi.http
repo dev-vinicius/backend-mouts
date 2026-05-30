@@ -129,13 +129,13 @@ Authorization: Bearer {{token}}
 
 ###
 # Cancel sale - requires JWT with role Admin or Manager
-POST {{host}}/api/sales/{{saleId}}/cancel
+PATCH {{host}}/api/sales/{{saleId}}/cancel
 Accept: application/json
 Authorization: Bearer {{token}}
 
 ###
 # Cancel sale item - requires JWT with role Admin or Manager
-POST {{host}}/api/sales/{{saleId}}/items/{{saleItemId}}/cancel
+PATCH {{host}}/api/sales/{{saleId}}/items/{{saleItemId}}/cancel
 Accept: application/json
 Authorization: Bearer {{token}}
 
