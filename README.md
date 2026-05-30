@@ -1,473 +1,155 @@
-# Developer Evaluation - Sales API Implementation
-
-This repository contains my implementation of the DeveloperStore sales API challenge. The goal was to build a complete CRUD API for sales records while respecting the existing project structure, DDD direction, SOLID principles, and the technology stack provided by the template.
-
-The original challenge instructions were kept in [README-original.md](README-original.md).
-
-## What Was Implemented
-
-I implemented a complete Sales feature with:
-
-- Sale creation, retrieval, listing, update, deletion and cancellation.
-- Sale item cancellation.
-- Quantity-based discount rules.
-- Domain events for sale and item actions.
-- PostgreSQL persistence with EF Core.
-- MongoDB alternative persistence for sales and users.
-- Redis caching for sales read operations.
-- Unit of Work for controlled EF Core commits and transactions.
-- Pagination, filtering and sorting for sales listing.
-- Automatic PostgreSQL migrations on API startup.
-- Docker Compose configuration using `.env` variables.
-- JWT authorization for protected API routes.
-- Unit tests for domain rules and application handlers.
-
-## Project Structure
-
-The implementation follows the existing layered architecture:
-
-```text
-template/backend/src
-|-- Ambev.DeveloperEvaluation.Domain
-|   |-- Entities
-|   |   |-- Sale.cs
-|   |   |-- SaleItem.cs
-|   |-- Events
-|   |   |-- SaleCreatedEvent.cs
-|   |   |-- SaleModifiedEvent.cs
-|   |   |-- SaleCancelledEvent.cs
-|   |   |-- ItemCancelledEvent.cs
-|   |-- Repositories
-|   |   |-- ISaleRepository.cs
-|   |   |-- IUnitOfWork.cs
-|   |-- Validation
-|       |-- SaleValidator.cs
-|       |-- SaleItemValidator.cs
-|
-|-- Ambev.DeveloperEvaluation.Application
-|   |-- Common/Caching
-|   |   |-- ICacheService.cs
-|   |-- Sales
-|       |-- CreateSale
-|       |-- GetSale
-|       |-- GetSales
-|       |-- UpdateSale
-|       |-- DeleteSale
-|       |-- CancelSale
-|       |-- CancelSaleItem
-|       |-- EventHandlers
-|       |-- Common
-|
-|-- Ambev.DeveloperEvaluation.ORM
-|   |-- Mapping
-|   |-- Migrations
-|   |-- Repositories
-|   |   |-- SaleRepository.cs
-|   |   |-- MongoSaleRepository.cs
-|   |   |-- MongoUserRepository.cs
-|   |-- MongoDb
-|   |-- Cache
-|   |-- UnitOfWork
-|
-|-- Ambev.DeveloperEvaluation.WebApi
-|   |-- Features/Sales
-|   |-- Extensions
-|   |-- Middleware
-|
-|-- Ambev.DeveloperEvaluation.IoC
-    |-- ModuleInitializers
-```
-
-This keeps responsibilities separated: domain rules stay in the domain, use-case orchestration stays in application handlers, persistence stays in infrastructure, and HTTP concerns stay in the WebApi project.
-
-## Domain Model
-
-`Sale` is the aggregate root and owns its `SaleItem` collection. I chose this structure because sale item rules directly affect the sale total, so the aggregate must protect those invariants.
-
-The domain implements these business rules:
-
-- Less than 4 identical items: no discount.
-- 4 to 9 identical items: 10% discount.
-- 10 to 20 identical items: 20% discount.
-- More than 20 identical items: rejected by domain rule.
+# Developer Evaluation - Sales API
 
-The discount logic lives in `SaleItem`, while `Sale` recalculates the total whenever items are added, updated, removed or cancelled. This keeps pricing behavior close to the data it protects.
-
-The model also uses external identities and denormalized descriptions:
+This repository contains the implemented backend challenge. The original challenge instructions were preserved in [README-original.md](README-original.md).
 
-- `CustomerId` and `CustomerName`
-- `BranchId` and `BranchName`
-- `ProductId` and `ProductName`
+## Overview
 
-I used this because the challenge states that cross-domain references should follow the External Identities pattern. A sale should keep the business snapshot from the moment of purchase instead of depending on live customer, branch or product aggregates from another bounded context.
+The project implements a sales management API using .NET 8, DDD-oriented layering, use-case organization with MediatR, EF Core with PostgreSQL, optional MongoDB repositories, Redis cache, JWT authentication, role-based authorization, and automated tests.
 
-## Application Layer
+## Implemented Scope
 
-The Sales use cases are implemented with MediatR commands and handlers:
+- Sales aggregate with items, discount rules, cancellation rules, validation, and domain events.
+- User creation, authentication, get, and delete flows.
+- REST API with pagination, filtering, sorting, standardized responses, and Swagger JWT support.
+- PostgreSQL persistence with EF Core mappings, migrations, automatic migration execution, and Unit of Work.
+- MongoDB repository implementations for sales and users, configurable through application settings.
+- Redis cache for sales queries using versioned cache keys and invalidation on write operations.
+- Unit, integration, and functional test projects.
+- Docker Compose setup for API, PostgreSQL, MongoDB, and Redis.
 
-- `CreateSaleCommand`
-- `GetSaleCommand`
-- `GetSalesCommand`
-- `UpdateSaleCommand`
-- `DeleteSaleCommand`
-- `CancelSaleCommand`
-- `CancelSaleItemCommand`
+## Architecture
 
-I used one folder per use case to match the existing `Users` feature style. This keeps handlers small, focused and easy to test.
+- `Domain`: entities, enums, validators, domain events, and repository contracts.
+- `Application`: MediatR commands/queries, handlers, DTOs, AutoMapper profiles, cache abstractions, and event handlers.
+- `ORM`: EF Core context/mappings, PostgreSQL repositories, MongoDB repositories, Redis cache service, and Unit of Work.
+- `WebApi`: controllers, request/response contracts, authentication, authorization, Swagger, middleware, and startup extensions.
+- `IoC`: dependency injection registration for application, infrastructure, persistence, cache, and security services.
 
-Each handler is responsible for orchestration only:
+This keeps business rules in the domain/application layers and infrastructure details behind abstractions.
 
-- Validate the command.
-- Load or persist through `ISaleRepository`.
-- Call domain methods to enforce business rules.
-- Commit tracked persistence changes through `IUnitOfWork`.
-- Map results with AutoMapper.
-- Publish events or invalidate cache when necessary.
+## Business Rules
 
-Business rules are not duplicated in controllers or repositories.
+Sale items apply the required discount policy:
 
-## Unit of Work
+- Fewer than 4 identical items: no discount.
+- From 4 to 9 identical items: 10% discount.
+- From 10 to 20 identical items: 20% discount.
+- More than 20 identical items: rejected by validation.
 
-I implemented the Unit of Work pattern to avoid calling `SaveChangesAsync` inside repositories.
+Sales store denormalized customer, branch, and product snapshot fields. This preserves the sale history even if external catalog/customer data changes later.
 
-The contract lives in:
+## API and Security
 
-```text
-Domain/Repositories/IUnitOfWork.cs
-```
+Public endpoints:
 
-The EF Core implementation lives in:
+- `POST /api/users`
+- `POST /api/auth`
 
-```text
-ORM/UnitOfWork/UnitOfWork.cs
-```
+Authenticated endpoints:
 
-Repositories now only add, update or remove tracked entities. Application handlers decide when a use case is complete and then call:
+- `GET /api/users/{id}`
+- `DELETE /api/users/{id}`
+- `POST /api/sales`
+- `GET /api/sales`
+- `GET /api/sales/{id}`
+- `PUT /api/sales/{id}`
+- `DELETE /api/sales/{id}`
 
-```csharp
-await _unitOfWork.CommitAsync(cancellationToken);
-```
+Admin or Manager only:
 
-I chose this approach because a use case can involve more than one repository operation. Saving inside each repository would create multiple commits and make transaction boundaries harder to reason about. With Unit of Work, the application layer can perform all changes first and commit once.
+- `PATCH /api/sales/{id}/cancel`
+- `PATCH /api/sales/{saleId}/items/{itemId}/cancel`
 
-The EF implementation checks `ChangeTracker.HasChanges()` before opening a transaction. If there are no pending EF changes, it returns without hitting the database. When there are changes, it opens an EF transaction, executes `SaveChangesAsync`, commits on success and rolls back on failure.
+Swagger is configured with Bearer authentication. After logging in, paste the JWT into Swagger's `Authorize` dialog.
 
-This is especially useful because Sales and Users can run with either PostgreSQL or MongoDB:
+## Persistence and Cache
 
-- PostgreSQL uses EF Core tracking and commits through `UnitOfWork`.
-- MongoDB writes are handled directly by Mongo repositories; the EF Unit of Work sees no tracked changes and performs no database work.
+PostgreSQL is the primary relational database and uses EF Core migrations. The API checks pending migrations on startup and applies only the migrations that have not been executed yet.
 
-Events and cache invalidation happen only after the commit succeeds. This avoids publishing a `SaleCreated` event or invalidating cache for a write that failed to persist.
+MongoDB repositories are also implemented for users and sales to demonstrate non-relational persistence. Collection names are in `appsettings.json` because they are non-sensitive deployment configuration.
 
-## API Layer
-
-The HTTP API is implemented in `SalesController` under `WebApi/Features/Sales`.
-
-Implemented endpoints:
-
-```http
-POST   /api/sales
-GET    /api/sales
-GET    /api/sales/{id}
-PUT    /api/sales/{id}
-DELETE /api/sales/{id}
-PATCH  /api/sales/{id}/cancel
-PATCH  /api/sales/{saleId}/items/{itemId}/cancel
-```
-
-The `GET /api/sales` endpoint supports:
-
-- Pagination with `pageNumber` and `pageSize`.
-- Filtering by sale number, customer name, branch name and cancellation status.
-- Sorting by date, number, customer, branch or total.
-
-I added this because pagination, filtering and sorting were part of the evaluation criteria, and because returning all sales at once would not scale well.
-
-## Authentication and Authorization
-
-The API uses JWT bearer authentication.
-
-The public endpoints are:
-
-```http
-POST /api/auth
-POST /api/users
-```
-
-I kept these public because a client needs to create an account and then authenticate before it can call protected routes.
-
-All other routes require a valid bearer token:
-
-```http
-Authorization: Bearer {token}
-```
-
-Sale cancellation has an extra role rule:
-
-```http
-PATCH /api/sales/{id}/cancel
-PATCH /api/sales/{saleId}/items/{itemId}/cancel
-```
-
-These routes require the authenticated user to have either the `Admin` or `Manager` role. I used `PATCH` because cancellation is a partial state transition on an existing sale instead of creating or replacing a resource.
-
-The authorization rules are implemented with ASP.NET Core attributes:
-
-- `[Authorize]` on protected controllers.
-- `[AllowAnonymous]` on account creation and authentication.
-- `[Authorize(Roles = "Admin,Manager")]` on sale cancellation actions.
-
-## Persistence Strategy
-
-The application depends on repository interfaces, not on a specific database. This lets the project support both PostgreSQL and MongoDB without changing controllers or handlers.
-
-### PostgreSQL
-
-PostgreSQL is the default provider.
-
-It uses:
-
-- EF Core.
-- `DefaultContext`.
-- `SaleConfiguration`.
-- `SaleItemConfiguration`.
-- `SaleRepository`.
-- Migration `20260530000000_AddSales`.
-
-I chose PostgreSQL as the default because sales are transactional records and fit well in a relational model, especially with sale items, unique sale numbers and referential integrity.
-
-EF repositories do not call `SaveChangesAsync` directly. They rely on `IUnitOfWork` so each application use case controls the transaction boundary.
-
-### MongoDB
-
-MongoDB is implemented as an alternate repository provider for Sales and Users:
-
-- `MongoSaleRepository`
-- `MongoUserRepository`
-- `MongoSaleDocument`
-- `MongoUserDocument`
-- `MongoDbOptions`
-
-MongoDB can be selected with:
-
-```env
-DATABASE_PROVIDER=MongoDb
-```
-
-I implemented MongoDB to demonstrate non-relational database support while keeping the application layer unchanged. In this design, a sale is stored as a document with embedded items, which is a natural fit for aggregate persistence. Users are stored in a dedicated `users` collection so user creation, deletion and authentication also work when the MongoDB provider is selected.
-
-## Automatic Migrations
-
-PostgreSQL migrations run automatically when the API starts.
-
-This is implemented in:
-
-```text
-WebApi/Extensions/DatabaseMigrationExtensions.cs
-```
-
-The migration step only runs when:
-
-```env
-DATABASE_PROVIDER=PostgreSql
-```
-
-It is skipped for MongoDB because MongoDB does not use EF migrations.
-
-## Cache Strategy
-
-Redis is used for read caching through `ICacheService`.
-
-Cached operations:
-
-- `GetSale`
-- `GetSales`
-
-Invalidated by:
-
-- Create sale.
-- Update sale.
-- Delete sale.
-- Cancel sale.
-- Cancel sale item.
-
-I used a versioned cache key strategy for sales lists. Instead of scanning Redis keys to delete every possible filtered list, write operations increment a `sales:version` key. New list reads use the new version and old cached entries expire naturally by TTL.
-
-This keeps invalidation simple and avoids expensive Redis key scans.
-
-The concrete Redis implementation lives in infrastructure:
-
-```text
-ORM/Cache/RedisCacheService.cs
-```
-
-The application layer only knows:
-
-```text
-Application/Common/Caching/ICacheService.cs
-```
-
-That keeps Redis out of the domain and controllers.
-
-## Events
-
-The following domain events were implemented:
-
-- `SaleCreatedEvent`
-- `SaleModifiedEvent`
-- `SaleCancelledEvent`
-- `ItemCancelledEvent`
-
-They are published by application handlers after successful persistence. For now, event handlers log messages to the console.
-
-I kept event classes in the Domain layer because they represent business facts. I kept event handlers in the Application layer because they represent what the application does after those facts occur.
-
-This makes it easy to replace console logging with a message broker later without changing the domain model.
-
-## Error Handling
-
-I added API exception handling for common application errors:
-
-- `KeyNotFoundException` returns `404`.
-- `InvalidOperationException` returns `409`.
-- `DomainException` returns `422`.
-- FluentValidation errors return `400`.
-
-This keeps API responses consistent and avoids exposing unhandled exceptions for expected business cases.
-
-## Docker and Environment Variables
-
-Docker Compose provides:
-
-- Web API
-- PostgreSQL
-- MongoDB
-- Redis
-
-Secrets and connection strings are loaded from:
-
-```text
-template/backend/.env
-```
-
-The real `.env` file is ignored by Git. A safe template is provided:
-
-```text
-template/backend/.env.example
-```
-
-I chose this because committed `docker-compose.yml` and `appsettings.json` files should not contain real secrets. Docker Compose automatically reads `.env` when it is executed from the same folder as `docker-compose.yml`.
-
-Run with:
-
-```powershell
-cd template/backend
-docker compose up
-```
-
-or:
-
-```powershell
-cd template/backend
-docker-compose up
-```
-
-depending on the Docker version installed.
+Redis is used for sales query caching. Cache keys include the sales query parameters plus a `sales:version` value. Write operations increment this version, which invalidates old cached query results without deleting every individual key.
 
 ## Configuration
 
-Default provider:
+Sensitive values are loaded from `.env` and should not be committed:
 
-```env
-DATABASE_PROVIDER=PostgreSql
-```
-
-To use MongoDB for Sales:
-
-```env
-DATABASE_PROVIDER=MongoDb
-```
-
-Redis can be disabled with:
-
-```env
-CACHE_ENABLED=false
-```
-
-When Redis is disabled or no connection string is provided, the application uses `NullCacheService`, so handlers continue working without cache.
-
-### Appsettings vs .env
-
-I kept non-sensitive configuration in `appsettings.json` and moved secret-bearing values to `.env`.
-
-The values kept in `appsettings.json` are:
-
-- `Database:Provider`
-- `MongoDb:DatabaseName`
-- `MongoDb:SalesCollectionName`
-- `MongoDb:UsersCollectionName`
-- `Cache:Enabled`
-- `Cache:SalesExpirationMinutes`
-
-I chose this because these values describe how the application is organized, but they do not expose credentials. Keeping them in `appsettings.json` makes the expected infrastructure shape visible to reviewers and keeps repository configuration easy to understand.
-
-The values kept in `.env` are:
-
-- PostgreSQL password and connection string.
-- MongoDB password and connection string.
-- Redis password and connection string.
+- Database passwords.
+- PostgreSQL connection string.
+- MongoDB connection string.
+- Redis connection string.
 - JWT secret key.
 
-These values can expose credentials, so they should not be committed. The real `.env` file is ignored by Git, while `.env.example` documents the variables required to run the project locally.
+Non-sensitive values stay in `appsettings.json`:
+
+- Database provider selection.
+- MongoDB database and collection names.
+- Redis cache enabled flag and TTL.
+- JWT issuer, audience, and expiration.
+
+Use [template/backend/.env.example](template/backend/.env.example) as the reference for local configuration.
+
+## Run With Docker
+
+```powershell
+cd template/backend
+docker compose up --build
+```
+
+Useful URLs:
+
+- Swagger: `http://localhost:8080/swagger`
+- Health check: `http://localhost:8080/health`
+
+If your Docker version uses the legacy command, run `docker-compose up --build`.
+
+## Migrations
+
+The API applies pending PostgreSQL migrations automatically on startup.
+
+Manual EF Core commands:
+
+```powershell
+cd template/backend
+dotnet tool install --global dotnet-ef
+dotnet ef migrations add MigrationName --project src/Ambev.DeveloperEvaluation.ORM --startup-project src/Ambev.DeveloperEvaluation.WebApi --context DefaultContext --output-dir Migrations
+dotnet ef database update --project src/Ambev.DeveloperEvaluation.ORM --startup-project src/Ambev.DeveloperEvaluation.WebApi --context DefaultContext
+```
+
+The initial migration was intentionally rewritten to include the complete current model, including the missing user fields and sales tables.
 
 ## Tests
 
-The project includes unit tests for:
-
-- Sale discount rules.
-- Sale cancellation rules.
-- Sale validation.
-- Create sale handler.
-- Update sale handler.
-- Cancel sale handler.
-- Cancel sale item handler.
-- Get sales handler.
-- Event publishing from handlers.
-- Cache invalidation behavior from handlers.
-- API mapping profiles.
-- Authorization attributes for public, authenticated and role-restricted routes.
-
-I used xUnit, NSubstitute, FluentAssertions and Bogus because they were already part of the project and align with the evaluation criteria.
-
-## Validation and Build
-
-The latest validation executed was:
+Run all tests:
 
 ```powershell
-dotnet build Ambev.DeveloperEvaluation.sln --no-restore
-dotnet test tests\Ambev.DeveloperEvaluation.Unit\Ambev.DeveloperEvaluation.Unit.csproj --no-restore
+cd template/backend
+dotnet test Ambev.DeveloperEvaluation.sln --no-restore
 ```
 
-The solution built successfully and the unit test suite passed.
+Run by test level:
 
-There is one existing warning about `AutoMapper 13.0.1` having a known vulnerability. I did not change that package because upgrading dependencies can have wider effects and should be handled as a separate dependency maintenance task.
+```powershell
+dotnet test tests/Ambev.DeveloperEvaluation.Unit/Ambev.DeveloperEvaluation.Unit.csproj --no-restore
+dotnet test tests/Ambev.DeveloperEvaluation.Integration/Ambev.DeveloperEvaluation.Integration.csproj --no-restore
+dotnet test tests/Ambev.DeveloperEvaluation.Functional/Ambev.DeveloperEvaluation.Functional.csproj --no-restore
+```
 
-## Why These Choices Were Made
+Test coverage includes:
 
-I used DDD-style aggregate modeling because the sale total and discount rules are business invariants, not persistence details.
+- Domain entity behavior and validation.
+- Application handlers with mocked dependencies.
+- AutoMapper profiles.
+- PostgreSQL repositories.
+- MongoDB repositories.
+- Redis cache service.
+- Functional API behavior using `WebApplicationFactory`.
 
-I used MediatR because the project already uses it and it keeps controllers thin while making each use case independently testable.
+Integration tests expect Docker services or equivalent local services to be available.
 
-I used AutoMapper because it is already part of the template and reduces repetitive mapping between API, application and domain result models.
+## Reviewer Notes
 
-I used EF Core with PostgreSQL because it gives relational consistency, migrations and a clear schema for transactional sales data.
-
-I recreate the migration files, because some fields of the User entity was missing.
-
-I added MongoDB behind the same repository interface to demonstrate non-relational persistence without leaking database-specific decisions into the application layer.
-
-I used Redis for read caching because sales listing can become expensive with pagination, filtering and sorting, especially when item data is included.
-
-I used `.env` for local secrets because connection strings and passwords should not live in committed configuration files.
-
-I kept domain events simple and logged to console because the challenge asked for event publishing as a differential but did not require a real broker.
+- Events currently log to the console through application-layer handlers, which keeps the domain independent from infrastructure.
+- Unit of Work centralizes `SaveChangesAsync` and transaction handling for EF Core commands.
+- The real `.env` file is intentionally ignored by Git.
+- A NuGet warning may appear for `AutoMapper 13.0.1`; it was kept because newer versions are paid.
