@@ -1,8 +1,9 @@
 using Ambev.DeveloperEvaluation.Domain.Entities;
+using MediatR;
 
 namespace Ambev.DeveloperEvaluation.Domain.Events;
 
-public class SaleCancelledEvent
+public class SaleCancelledEvent : INotification
 {
     public Sale Sale { get; }
 
