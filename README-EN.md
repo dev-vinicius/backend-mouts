@@ -87,7 +87,22 @@ Non-sensitive values stay in `appsettings.json`:
 - Redis cache flag and TTL.
 - JWT issuer, audience, and expiration.
 
-Use [template/backend/.env.example](template/backend/.env.example) as the reference for local configuration.
+For the evaluation, create a `.env` file at the same level as the Docker Compose file with the following content:
+
+```text
+POSTGRES_PASSWORD=ev@luAt10n
+POSTGRES_CONNECTION_STRING=Host=ambev.developerevaluation.database;Port=5432;Database=developer_evaluation;Username=developer;Password=ev@luAt10n
+
+MONGO_ROOT_PASSWORD=ev@luAt10n
+MONGO_CONNECTION_STRING=mongodb://developer:ev%40luAt10n@ambev.developerevaluation.nosql:27017
+
+REDIS_PASSWORD=ev@luAt10n
+REDIS_CONNECTION_STRING=ambev.developerevaluation.cache:6379,password=ev@luAt10n,abortConnect=false
+
+JWT_SECRET_KEY=jJpaas+rtckRuEUVoccqQ1mRrB6Mm6kyxmz/DKTyoO1wApdZdf2qGjbT+PML1PgxzH49ti1P91rjhZ502brs2A==
+```
+
+Normally, I would put these values in Azure Key Vault together with the remaining configuration in `appsettings.json`.
 
 ## Run With Docker
 
@@ -136,8 +151,9 @@ Integration tests expect Docker services, or equivalent local services, to be av
 - Unit of Work centralizes `SaveChangesAsync` and transaction control for EF Core commands.
 - The real `.env` file is intentionally ignored by Git.
 - A NuGet warning may appear for `AutoMapper 13.0.1`; this version was kept because newer versions require a paid license.
-- As future security improvements, I would lock users after several failed login attempts.
-- I would also add rate limiting to reduce brute-force attempts and API abuse.
-- I would configure security headers such as `strict-transport-security`, `x-content-type-options`, and `x-frame-options` at the hosting level.
-- I would evaluate replacing AutoMapper or implementing custom mappings with extension methods.
-- In a real-world scenario, I would not allow `CreateUserCommand` to receive `Role` directly through a public route. I would create a protected route to promote regular users to administrative roles.
+- As future security improvements:
+    - I would deactivate the user account after X failed login attempts.
+    - I would add rate limiting to reduce brute-force attempts and API abuse.
+    - I would configure security headers such as `strict-transport-security`, `x-content-type-options`, and `x-frame-options` at the hosting level.
+    - I would evaluate replacing AutoMapper or implementing custom mappings with extension methods.
+    - In a real-world scenario, I would not allow `CreateUserCommand` to receive `Role` directly through a public route. I would create a protected route to promote regular users to administrative roles.

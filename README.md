@@ -87,7 +87,21 @@ Valores não sensíveis ficam no `appsettings.json`:
 - Flag de cache Redis e TTL.
 - Issuer, audience e expiração do JWT.
 
-Use [template/backend/.env.example](template/backend/.env.example) como referência para configurar o ambiente local.
+Para a avaliação, crie um arquivo `.env` no mesmo nível do arquivo do docker compose com o seguinte conteúdo:
+```
+POSTGRES_PASSWORD=ev@luAt10n
+POSTGRES_CONNECTION_STRING=Host=ambev.developerevaluation.database;Port=5432;Database=developer_evaluation;Username=developer;Password=ev@luAt10n
+
+MONGO_ROOT_PASSWORD=ev@luAt10n
+MONGO_CONNECTION_STRING=mongodb://developer:ev%40luAt10n@ambev.developerevaluation.nosql:27017
+
+REDIS_PASSWORD=ev@luAt10n
+REDIS_CONNECTION_STRING=ambev.developerevaluation.cache:6379,password=ev@luAt10n,abortConnect=false
+
+JWT_SECRET_KEY=jJpaas+rtckRuEUVoccqQ1mRrB6Mm6kyxmz/DKTyoO1wApdZdf2qGjbT+PML1PgxzH49ti1P91rjhZ502brs2A==
+```
+
+Normalmente colocaria esses valores no Azure Key Vault junto com as demais configurações no appsettings.json.
 
 ## Executar com Docker
 
@@ -136,8 +150,9 @@ Os testes de integração esperam que os serviços Docker, ou serviços locais e
 - O Unit of Work centraliza `SaveChangesAsync` e o controle transacional dos comandos com EF Core.
 - O arquivo `.env` real é ignorado pelo Git intencionalmente.
 - Pode aparecer um warning NuGet para `AutoMapper 13.0.1`; a versão foi mantida porque versões mais novas exigem licença paga.
-- Como próximas melhorias de segurança, eu bloquearia o usuário após várias tentativas de login malsucedidas.
-- Também adicionaria rate limiting para reduzir tentativas em massa e abuso da API.
-- Configuraria cabeçalhos de segurança como `strict-transport-security`, `x-content-type-options` e `x-frame-options` na hospedagem.
-- Avaliaria substituir o AutoMapper ou implementar mapeamentos próprios com extension methods.
-- Em um cenário real, eu não deixaria `CreateUserCommand` receber `Role` diretamente em uma rota pública. Criaria uma rota protegida para promover usuários comuns a perfis administrativos.
+- Como próximas melhorias de segurança: 
+    - Inativaria o cadastro do usuário após X tentativas de login malsucedidas.
+    - Adicionaria rate limiting para reduzir tentativas em massa e abuso da API.
+    - Configuraria cabeçalhos de segurança como `strict-transport-security`, `x-content-type-options` e `x-frame-options` na hospedagem.
+    - Avaliaria substituir o AutoMapper ou implementar mapeamentos próprios com extension methods.
+    - Em um cenário real, eu não deixaria `CreateUserCommand` receber `Role` diretamente em uma rota pública. Criaria uma rota protegida para promover usuários comuns a perfis administrativos.
