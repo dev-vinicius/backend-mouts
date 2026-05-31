@@ -42,17 +42,12 @@ public class SalesController : BaseController
         var validator = new CreateSaleRequestValidator();
         var validationResult = await validator.ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
-            return BadRequest(validationResult.Errors);
+            return BadRequest(string.Join(". ", validationResult.Errors.Select(error => error.ErrorMessage)));
 
         var command = _mapper.Map<CreateSaleCommand>(request);
         var response = await _mediator.Send(command, cancellationToken);
 
-        return Created(string.Empty, new ApiResponseWithData<CreateSaleResponse>
-        {
-            Success = true,
-            Message = "Sale created successfully",
-            Data = _mapper.Map<CreateSaleResponse>(response)
-        });
+        return Created(nameof(GetSale), new { id = response.Id }, _mapper.Map<CreateSaleResponse>(response));
     }
 
     [HttpGet]
@@ -63,7 +58,7 @@ public class SalesController : BaseController
         var validator = new GetSalesRequestValidator();
         var validationResult = await validator.ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
-            return BadRequest(validationResult.Errors);
+            return BadRequest(string.Join(". ", validationResult.Errors.Select(error => error.ErrorMessage)));
 
         var command = _mapper.Map<GetSalesCommand>(request);
         var response = await _mediator.Send(command, cancellationToken);
@@ -73,18 +68,10 @@ public class SalesController : BaseController
             response.CurrentPage,
             response.PageSize);
 
-        return Ok(new PaginatedResponse<GetSalesResponse>
-        {
-            Data = pagedList,
-            CurrentPage = response.CurrentPage,
-            TotalPages = response.TotalPages,
-            TotalCount = response.TotalCount,
-            Success = true,
-            Message = "Sales retrieved successfully"
-        });
+        return OkPaginated(pagedList);
     }
 
-    [HttpGet("{id}")]
+    [HttpGet("{id}", Name = nameof(GetSale))]
     [ProducesResponseType(typeof(ApiResponseWithData<GetSaleResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetSale([FromRoute] Guid id, CancellationToken cancellationToken)
@@ -93,17 +80,12 @@ public class SalesController : BaseController
         var validator = new GetSaleRequestValidator();
         var validationResult = await validator.ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
-            return BadRequest(validationResult.Errors);
+            return BadRequest(string.Join(". ", validationResult.Errors.Select(error => error.ErrorMessage)));
 
         var command = _mapper.Map<GetSaleCommand>(request.Id);
         var response = await _mediator.Send(command, cancellationToken);
 
-        return Ok(new ApiResponseWithData<GetSaleResponse>
-        {
-            Success = true,
-            Message = "Sale retrieved successfully",
-            Data = _mapper.Map<GetSaleResponse>(response)
-        });
+        return Ok(_mapper.Map<GetSaleResponse>(response));
     }
 
     [HttpPut("{id}")]
@@ -114,18 +96,13 @@ public class SalesController : BaseController
         var validator = new UpdateSaleRequestValidator();
         var validationResult = await validator.ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
-            return BadRequest(validationResult.Errors);
+            return BadRequest(string.Join(". ", validationResult.Errors.Select(error => error.ErrorMessage)));
 
         var command = _mapper.Map<UpdateSaleCommand>(request);
         command.Id = id;
         var response = await _mediator.Send(command, cancellationToken);
 
-        return Ok(new ApiResponseWithData<UpdateSaleResponse>
-        {
-            Success = true,
-            Message = "Sale updated successfully",
-            Data = _mapper.Map<UpdateSaleResponse>(response)
-        });
+        return Ok(_mapper.Map<UpdateSaleResponse>(response));
     }
 
     [HttpDelete("{id}")]
@@ -138,16 +115,12 @@ public class SalesController : BaseController
         var validator = new DeleteSaleRequestValidator();
         var validationResult = await validator.ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
-            return BadRequest(validationResult.Errors);
+            return BadRequest(string.Join(". ", validationResult.Errors.Select(error => error.ErrorMessage)));
 
         var command = _mapper.Map<DeleteSaleCommand>(request.Id);
         await _mediator.Send(command, cancellationToken);
 
-        return Ok(new ApiResponse
-        {
-            Success = true,
-            Message = "Sale deleted successfully"
-        });
+        return Ok("Sale deleted successfully");
     }
 
     [HttpPatch("{id}/cancel")]
@@ -159,16 +132,12 @@ public class SalesController : BaseController
         var validator = new CancelSaleRequestValidator();
         var validationResult = await validator.ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
-            return BadRequest(validationResult.Errors);
+            return BadRequest(string.Join(". ", validationResult.Errors.Select(error => error.ErrorMessage)));
 
         var command = _mapper.Map<CancelSaleCommand>(request.Id);
         await _mediator.Send(command, cancellationToken);
 
-        return Ok(new ApiResponse
-        {
-            Success = true,
-            Message = "Sale cancelled successfully"
-        });
+        return Ok("Sale cancelled successfully");
     }
 
     [HttpPatch("{saleId}/items/{itemId}/cancel")]
@@ -180,15 +149,11 @@ public class SalesController : BaseController
         var validator = new CancelSaleItemRequestValidator();
         var validationResult = await validator.ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
-            return BadRequest(validationResult.Errors);
+            return BadRequest(string.Join(". ", validationResult.Errors.Select(error => error.ErrorMessage)));
 
         var command = _mapper.Map<CancelSaleItemCommand>(request);
         await _mediator.Send(command, cancellationToken);
 
-        return Ok(new ApiResponse
-        {
-            Success = true,
-            Message = "Sale item cancelled successfully"
-        });
+        return Ok("Sale item cancelled successfully");
     }
 }
