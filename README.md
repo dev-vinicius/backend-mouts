@@ -1,51 +1,51 @@
-# Developer Evaluation - Sales API
+# Developer Evaluation - API de Vendas
 
-This repository contains the implemented backend challenge. The original challenge instructions were preserved in [README-original.md](README-original.md).
+Este repositório contém a implementação do desafio backend. As instruções originais do desafio foram preservadas em [README-original.md](README-original.md).
 
-## Overview
+## Visão Geral
 
-The project implements a sales management API using .NET 8, DDD-oriented layering, use-case organization with MediatR, EF Core with PostgreSQL, optional MongoDB repositories, Redis cache, JWT authentication, role-based authorization, and automated tests.
+O projeto implementa uma API de gerenciamento de vendas usando .NET 8, separação em camadas orientada a DDD, organização de casos de uso com MediatR, EF Core com PostgreSQL, repositórios opcionais com MongoDB, cache com Redis, autenticação JWT, autorização por perfil e testes automatizados.
 
-## Implemented Scope
+## Escopo Implementado
 
-- Sales aggregate with items, discount rules, cancellation rules, validation, and domain events.
-- User creation, authentication, get, and delete flows.
-- REST API with pagination, filtering, sorting, standardized responses, and Swagger JWT support.
-- PostgreSQL persistence with EF Core mappings, migrations, automatic migration execution, and Unit of Work.
-- MongoDB repository implementations for sales and users, configurable through application settings.
-- Redis cache for sales queries using versioned cache keys and invalidation on write operations.
-- Unit, integration, and functional test projects.
-- Docker Compose setup for API, PostgreSQL, MongoDB, and Redis.
+- Agregado de vendas com itens, regras de desconto, regras de cancelamento, validação e eventos de domínio.
+- Fluxos de criação, autenticação, consulta e exclusão de usuários.
+- API REST com paginação, filtros, ordenação, respostas padronizadas e suporte a JWT no Swagger.
+- Persistência PostgreSQL com mapeamentos EF Core, migrations, execução automática de migrations e Unit of Work.
+- Repositórios MongoDB para vendas e usuários, configuráveis via `appsettings.json`.
+- Cache Redis para consultas de vendas usando chaves versionadas e invalidação em operações de escrita.
+- Projetos de testes unitários, de integração e funcionais.
+- Docker Compose para API, PostgreSQL, MongoDB e Redis.
 
-## Architecture
+## Arquitetura
 
-- `Domain`: entities, enums, validators, domain events, and repository contracts.
-- `Application`: MediatR commands/queries, handlers, DTOs, AutoMapper profiles, cache abstractions, and event handlers.
-- `ORM`: EF Core context/mappings, PostgreSQL repositories, MongoDB repositories, Redis cache service, and Unit of Work.
-- `WebApi`: controllers, request/response contracts, authentication, authorization, Swagger, middleware, and startup extensions.
-- `IoC`: dependency injection registration for application, infrastructure, persistence, cache, and security services.
+- `Domain`: entidades, enums, validadores, eventos de domínio e contratos de repositório.
+- `Application`: commands/queries com MediatR, handlers, DTOs, perfis AutoMapper, abstrações de cache e handlers de eventos.
+- `ORM`: contexto e mapeamentos EF Core, repositórios PostgreSQL, repositórios MongoDB, serviço Redis e Unit of Work.
+- `WebApi`: controllers, contratos de request/response, autenticação, autorização, Swagger, middleware e extensões de inicialização.
+- `IoC`: registro de injeção de dependência para aplicação, infraestrutura, persistência, cache e segurança.
 
-This keeps business rules in the domain/application layers and infrastructure details behind abstractions.
+Essa estrutura mantém as regras de negócio nas camadas `Domain` e `Application`, deixando detalhes de infraestrutura atrás de abstrações.
 
-## Business Rules
+## Regras de Negócio
 
-Sale items apply the required discount policy:
+Os itens da venda aplicam a política de desconto exigida:
 
-- Fewer than 4 identical items: no discount.
-- From 4 to 9 identical items: 10% discount.
-- From 10 to 20 identical items: 20% discount.
-- More than 20 identical items: rejected by validation.
+- Menos de 4 itens iguais: sem desconto.
+- De 4 a 9 itens iguais: 10% de desconto.
+- De 10 a 20 itens iguais: 20% de desconto.
+- Mais de 20 itens iguais: rejeitado pela validação.
 
-Sales store denormalized customer, branch, and product snapshot fields. This preserves the sale history even if external catalog/customer data changes later.
+As vendas armazenam snapshots denormalizados de cliente, filial e produto. Isso preserva o histórico da venda mesmo que os dados externos de catálogo, cliente ou filial mudem depois.
 
-## API and Security
+## API e Segurança
 
-Public endpoints:
+Endpoints públicos:
 
 - `POST /api/users`
 - `POST /api/auth`
 
-Authenticated endpoints:
+Endpoints autenticados:
 
 - `GET /api/users/{id}`
 - `DELETE /api/users/{id}`
@@ -53,81 +53,64 @@ Authenticated endpoints:
 - `GET /api/sales`
 - `GET /api/sales/{id}`
 - `PUT /api/sales/{id}`
-- `DELETE /api/sales/{id}`
-
-Admin or Manager only:
-
 - `PATCH /api/sales/{id}/cancel`
 - `PATCH /api/sales/{saleId}/items/{itemId}/cancel`
 
-Swagger is configured with Bearer authentication. After logging in, paste the JWT into Swagger's `Authorize` dialog.
+Somente `Admin` ou `Manager`:
 
-## Persistence and Cache
+- `DELETE /api/sales/{id}`
 
-PostgreSQL is the primary relational database and uses EF Core migrations. The API checks pending migrations on startup and applies only the migrations that have not been executed yet.
+O Swagger está configurado com autenticação Bearer. Após autenticar, basta informar o JWT na opção `Authorize`.
 
-MongoDB repositories are also implemented for users and sales to demonstrate non-relational persistence. Collection names are in `appsettings.json` because they are non-sensitive deployment configuration.
+## Persistência e Cache
 
-Redis is used for sales query caching. Cache keys include the sales query parameters plus a `sales:version` value. Write operations increment this version, which invalidates old cached query results without deleting every individual key.
+PostgreSQL é o banco relacional principal e usa migrations do EF Core. Ao iniciar, a API verifica se existem migrations pendentes e aplica apenas as que ainda não foram executadas.
 
-## Configuration
+MongoDB também foi implementado para usuários e vendas, demonstrando suporte a persistência não relacional. Os nomes das collections ficam no `appsettings.json` por serem configurações não sensíveis.
 
-Sensitive values are loaded from `.env` and should not be committed:
+Redis é usado para cache das consultas de vendas. As chaves incluem os parâmetros da consulta e o valor `sales:version`. Operações de escrita incrementam essa versão, invalidando resultados antigos sem precisar remover cada chave manualmente.
 
-- Database passwords.
-- PostgreSQL connection string.
-- MongoDB connection string.
-- Redis connection string.
-- JWT secret key.
+## Configuração
 
-Non-sensitive values stay in `appsettings.json`:
+Valores sensíveis são carregados pelo `.env` e não devem ser commitados:
 
-- Database provider selection.
-- MongoDB database and collection names.
-- Redis cache enabled flag and TTL.
-- JWT issuer, audience, and expiration.
+- Senhas dos bancos.
+- Connection string do PostgreSQL.
+- Connection string do MongoDB.
+- Connection string do Redis.
+- Chave secreta do JWT.
 
-Use [template/backend/.env.example](template/backend/.env.example) as the reference for local configuration.
+Valores não sensíveis ficam no `appsettings.json`:
 
-## Run With Docker
+- Provedor de banco selecionado.
+- Nome do banco e das collections do MongoDB.
+- Flag de cache Redis e TTL.
+- Issuer, audience e expiração do JWT.
+
+Use [template/backend/.env.example](template/backend/.env.example) como referência para configurar o ambiente local.
+
+## Executar com Docker
 
 ```powershell
 cd template/backend
 docker compose up --build
 ```
 
-Useful URLs:
+URLs úteis:
 
 - Swagger: `http://localhost:8080/swagger`
 - Health check: `http://localhost:8080/health`
 
-If your Docker version uses the legacy command, run `docker-compose up --build`.
+## Testes
 
-## Migrations
-
-The API applies pending PostgreSQL migrations automatically on startup.
-
-Manual EF Core commands:
-
-```powershell
-cd template/backend
-dotnet tool install --global dotnet-ef
-dotnet ef migrations add MigrationName --project src/Ambev.DeveloperEvaluation.ORM --startup-project src/Ambev.DeveloperEvaluation.WebApi --context DefaultContext --output-dir Migrations
-dotnet ef database update --project src/Ambev.DeveloperEvaluation.ORM --startup-project src/Ambev.DeveloperEvaluation.WebApi --context DefaultContext
-```
-
-The initial migration was intentionally rewritten to include the complete current model, including the missing user fields and sales tables.
-
-## Tests
-
-Run all tests:
+Executar todos os testes:
 
 ```powershell
 cd template/backend
 dotnet test Ambev.DeveloperEvaluation.sln --no-restore
 ```
 
-Run by test level:
+Executar por nível:
 
 ```powershell
 dotnet test tests/Ambev.DeveloperEvaluation.Unit/Ambev.DeveloperEvaluation.Unit.csproj --no-restore
@@ -135,21 +118,26 @@ dotnet test tests/Ambev.DeveloperEvaluation.Integration/Ambev.DeveloperEvaluatio
 dotnet test tests/Ambev.DeveloperEvaluation.Functional/Ambev.DeveloperEvaluation.Functional.csproj --no-restore
 ```
 
-Test coverage includes:
+A cobertura de testes inclui:
 
-- Domain entity behavior and validation.
-- Application handlers with mocked dependencies.
-- AutoMapper profiles.
-- PostgreSQL repositories.
-- MongoDB repositories.
-- Redis cache service.
-- Functional API behavior using `WebApplicationFactory`.
+- Comportamento e validação das entidades de domínio.
+- Handlers da aplicação com dependências mockadas.
+- Perfis AutoMapper.
+- Repositórios PostgreSQL.
+- Repositórios MongoDB.
+- Serviço de cache Redis.
+- Comportamento funcional da API usando `WebApplicationFactory`.
 
-Integration tests expect Docker services or equivalent local services to be available.
+Os testes de integração esperam que os serviços Docker, ou serviços locais equivalentes, estejam disponíveis.
 
-## Reviewer Notes
+## Observações para Avaliação
 
-- Events currently log to the console through application-layer handlers, which keeps the domain independent from infrastructure.
-- Unit of Work centralizes `SaveChangesAsync` and transaction handling for EF Core commands.
-- The real `.env` file is intentionally ignored by Git.
-- A NuGet warning may appear for `AutoMapper 13.0.1`; it was kept because newer versions are paid.
+- Os eventos atualmente registram mensagens via `ILogger` por meio de handlers na camada de aplicação, mantendo o domínio independente da infraestrutura.
+- O Unit of Work centraliza `SaveChangesAsync` e o controle transacional dos comandos com EF Core.
+- O arquivo `.env` real é ignorado pelo Git intencionalmente.
+- Pode aparecer um warning NuGet para `AutoMapper 13.0.1`; a versão foi mantida porque versões mais novas exigem licença paga.
+- Como próximas melhorias de segurança, eu bloquearia o usuário após várias tentativas de login malsucedidas.
+- Também adicionaria rate limiting para reduzir tentativas em massa e abuso da API.
+- Configuraria cabeçalhos de segurança como `strict-transport-security`, `x-content-type-options` e `x-frame-options` na hospedagem.
+- Avaliaria substituir o AutoMapper ou implementar mapeamentos próprios com extension methods.
+- Em um cenário real, eu não deixaria `CreateUserCommand` receber `Role` diretamente em uma rota pública. Criaria uma rota protegida para promover usuários comuns a perfis administrativos.
