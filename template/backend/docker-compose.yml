@@ -6,7 +6,7 @@ services:
       context: .
       dockerfile: src/Ambev.DeveloperEvaluation.WebApi/Dockerfile
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_URLS=http://+:8080
       - ConnectionStrings__DefaultConnection=${POSTGRES_CONNECTION_STRING}
       - MongoDb__ConnectionString=${MONGO_CONNECTION_STRING}
