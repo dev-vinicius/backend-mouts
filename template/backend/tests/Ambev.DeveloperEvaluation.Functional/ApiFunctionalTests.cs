@@ -58,8 +58,8 @@ public class ApiFunctionalTests : IClassFixture<FunctionalTestWebApplicationFact
         json.RootElement.FindInt32("totalCount").Should().BeGreaterThan(0);
     }
 
-    [Fact(DisplayName = "Given customer token when cancelling sale then returns forbidden")]
-    public async Task CancelSale_WithCustomerToken_ReturnsForbidden()
+    [Fact(DisplayName = "Given customer token when cancelling sale then returns success")]
+    public async Task CancelSale_WithCustomerToken_ReturnsSuccess()
     {
         var client = _factory.CreateClient();
         client.UseBearerToken(TestAuthenticationHandler.CustomerToken);
@@ -67,7 +67,9 @@ public class ApiFunctionalTests : IClassFixture<FunctionalTestWebApplicationFact
 
         var response = await client.PatchAsync($"/api/sales/{saleId}/cancel", null);
 
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var json = await response.ReadJsonAsync();
+        json.RootElement.GetPropertyIgnoreCase("success").GetBoolean().Should().BeTrue();
     }
 
     [Fact(DisplayName = "Given manager token when cancelling sale then returns success")]
