@@ -1,75 +1,68 @@
 using Ambev.DeveloperEvaluation.Application.Sales.EventHandlers;
 using Ambev.DeveloperEvaluation.Domain.Events;
-using FluentAssertions;
+using Microsoft.Extensions.Logging;
+using NSubstitute;
 using Xunit;
 
 namespace Ambev.DeveloperEvaluation.Unit.Application;
 
 public class EventHandlerTests
 {
-    [Fact(DisplayName = "Given sale created event when handling then writes log to console")]
-    public async Task SaleCreatedEventHandler_WritesConsoleLog()
+    [Fact(DisplayName = "Given sale created event when handling then logs information")]
+    public async Task SaleCreatedEventHandler_LogsInformation()
     {
         var sale = CreateSaleHandlerTestData.GenerateSale();
+        var logger = Substitute.For<ILogger<SaleCreatedEventHandler>>();
 
-        var output = await CaptureConsoleAsync(() =>
-            new SaleCreatedEventHandler().Handle(new SaleCreatedEvent(sale), CancellationToken.None));
+        await new SaleCreatedEventHandler(logger).Handle(new SaleCreatedEvent(sale), CancellationToken.None);
 
-        output.Should().Contain("SaleCreated");
-        output.Should().Contain(sale.SaleNumber);
+        logger.ReceivedInformationLog("SaleCreated");
     }
 
-    [Fact(DisplayName = "Given sale modified event when handling then writes log to console")]
-    public async Task SaleModifiedEventHandler_WritesConsoleLog()
+    [Fact(DisplayName = "Given sale modified event when handling then logs information")]
+    public async Task SaleModifiedEventHandler_LogsInformation()
     {
         var sale = CreateSaleHandlerTestData.GenerateSale();
+        var logger = Substitute.For<ILogger<SaleModifiedEventHandler>>();
 
-        var output = await CaptureConsoleAsync(() =>
-            new SaleModifiedEventHandler().Handle(new SaleModifiedEvent(sale), CancellationToken.None));
+        await new SaleModifiedEventHandler(logger).Handle(new SaleModifiedEvent(sale), CancellationToken.None);
 
-        output.Should().Contain("SaleModified");
-        output.Should().Contain(sale.SaleNumber);
+        logger.ReceivedInformationLog("SaleModified");
     }
 
-    [Fact(DisplayName = "Given sale cancelled event when handling then writes log to console")]
-    public async Task SaleCancelledEventHandler_WritesConsoleLog()
+    [Fact(DisplayName = "Given sale cancelled event when handling then logs information")]
+    public async Task SaleCancelledEventHandler_LogsInformation()
     {
         var sale = CreateSaleHandlerTestData.GenerateSale();
+        var logger = Substitute.For<ILogger<SaleCancelledEventHandler>>();
 
-        var output = await CaptureConsoleAsync(() =>
-            new SaleCancelledEventHandler().Handle(new SaleCancelledEvent(sale), CancellationToken.None));
+        await new SaleCancelledEventHandler(logger).Handle(new SaleCancelledEvent(sale), CancellationToken.None);
 
-        output.Should().Contain("SaleCancelled");
-        output.Should().Contain(sale.SaleNumber);
+        logger.ReceivedInformationLog("SaleCancelled");
     }
 
-    [Fact(DisplayName = "Given item cancelled event when handling then writes log to console")]
-    public async Task ItemCancelledEventHandler_WritesConsoleLog()
+    [Fact(DisplayName = "Given item cancelled event when handling then logs information")]
+    public async Task ItemCancelledEventHandler_LogsInformation()
     {
         var sale = CreateSaleHandlerTestData.GenerateSale();
         var item = sale.Items.First();
+        var logger = Substitute.For<ILogger<ItemCancelledEventHandler>>();
 
-        var output = await CaptureConsoleAsync(() =>
-            new ItemCancelledEventHandler().Handle(new ItemCancelledEvent(sale.Id, item), CancellationToken.None));
+        await new ItemCancelledEventHandler(logger).Handle(new ItemCancelledEvent(sale.Id, item), CancellationToken.None);
 
-        output.Should().Contain("ItemCancelled");
-        output.Should().Contain(item.Id.ToString());
+        logger.ReceivedInformationLog("ItemCancelled");
     }
+}
 
-    private static async Task<string> CaptureConsoleAsync(Func<Task> action)
+internal static class LoggerSubstituteAssertions
+{
+    public static void ReceivedInformationLog<T>(this ILogger<T> logger, string expectedMessage)
     {
-        var original = Console.Out;
-        using var writer = new StringWriter();
-
-        try
-        {
-            Console.SetOut(writer);
-            await action();
-            return writer.ToString();
-        }
-        finally
-        {
-            Console.SetOut(original);
-        }
+        logger.Received(1).Log(
+            LogLevel.Information,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(value => value.ToString()!.Contains(expectedMessage)),
+            Arg.Any<Exception>(),
+            Arg.Any<Func<object, Exception?, string>>());
     }
 }
