@@ -34,16 +34,26 @@ public class AuthorizationAttributeTests
         typeof(SalesController).Should().BeDecoratedWith<AuthorizeAttribute>();
     }
 
-    [Theory(DisplayName = "Given cancellation action then only admin or manager roles are allowed")]
+    [Fact(DisplayName = "Given delete sale action then only admin or manager roles are allowed")]
+    public void DeleteSaleAction_RequiresAdminOrManagerRole()
+    {
+        var attribute = typeof(SalesController)
+            .GetMethod(nameof(SalesController.DeleteSale))
+            ?.GetCustomAttribute<AuthorizeAttribute>();
+
+        attribute.Should().NotBeNull();
+        attribute!.Roles.Should().Be("Admin,Manager");
+    }
+
+    [Theory(DisplayName = "Given cancellation action then controller authentication is enough")]
     [InlineData(nameof(SalesController.CancelSale))]
     [InlineData(nameof(SalesController.CancelSaleItem))]
-    public void SalesCancellationActions_RequireAdminOrManagerRole(string actionName)
+    public void SalesCancellationActions_DoNotRequireRoleSpecificAuthorization(string actionName)
     {
         var attribute = typeof(SalesController)
             .GetMethod(actionName)
             ?.GetCustomAttribute<AuthorizeAttribute>();
 
-        attribute.Should().NotBeNull();
-        attribute!.Roles.Should().Be("Admin,Manager");
+        attribute.Should().BeNull();
     }
 }
