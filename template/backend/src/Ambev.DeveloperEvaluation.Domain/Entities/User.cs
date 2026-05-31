@@ -83,6 +83,7 @@ public class User : BaseEntity, IUser
     /// </summary>
     public User()
     {
+        Id = Guid.NewGuid();
         CreatedAt = DateTime.UtcNow;
     }
 

@@ -11,6 +11,16 @@ namespace Ambev.DeveloperEvaluation.Unit.Domain.Entities;
 /// </summary>
 public class UserTests
 {
+    [Fact(DisplayName = "New user should have generated id")]
+    public void Given_NewUser_When_Created_Then_ShouldHaveGeneratedId()
+    {
+        // Act
+        var user = new User();
+
+        // Assert
+        Assert.NotEqual(Guid.Empty, user.Id);
+    }
+
     /// <summary>
     /// Tests that when a suspended user is activated, their status changes to Active.
     /// </summary>

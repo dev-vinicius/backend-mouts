@@ -1,6 +1,134 @@
-@Ambev.DeveloperEvaluation.WebApi_HostAddress = http://localhost:5119
+@host = http://localhost:8080
+@token = token
+@userId = 00000000-0000-0000-0000-000000000000
+@saleId = 00000000-0000-0000-0000-000000000000
+@saleItemId = 00000000-0000-0000-0000-000000000000
 
-GET {{Ambev.DeveloperEvaluation.WebApi_HostAddress}}/weatherforecast/
+###
+# Health check
+GET {{host}}/health
 Accept: application/json
 
 ###
+# Create user - public route
+# Roles: Customer, Manager, Admin
+POST {{host}}/api/users
+Content-Type: application/json
+
+{
+  "username": "Admin User",
+  "password": "Password@123",
+  "phone": "+5511999999999",
+  "email": "admin.user@email.com",
+  "status": 1,
+  "role": 3
+}
+
+###
+# Authenticate user - public route
+# Copy data.token from the response and paste it in the @token variable above.
+POST {{host}}/api/auth
+Content-Type: application/json
+
+{
+  "email": "admin.user@email.com",
+  "password": "Password@123"
+}
+
+###
+# Get user by id - requires JWT
+GET {{host}}/api/users/{{userId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+# Delete user - requires JWT
+DELETE {{host}}/api/users/{{userId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+# Create sale - requires JWT
+# Copy data.id from the response and paste it in @saleId.
+# Copy data.items[0].id from the response and paste it in @saleItemId when needed.
+POST {{host}}/api/sales
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "saleNumber": "SALE-2026-0001",
+  "saleDate": "2026-05-31T12:00:00Z",
+  "customerId": "{{userId}}",
+  "customerName": "Admin user",
+  "branchId": "22222222-2222-2222-2222-222222222222",
+  "branchName": "Store",
+  "items": [
+    {
+      "productId": "33333333-3333-3333-3333-333333333333",
+      "productName": "Notebook",
+      "quantity": 2,
+      "unitPrice": 6999.90
+    }
+  ]
+}
+
+###
+# List sales - requires JWT
+GET {{host}}/api/sales?pageNumber=1&pageSize=10&sortBy=date&sortDirection=desc
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+# List sales with filters - requires JWT
+GET {{host}}/api/sales?pageNumber=1&pageSize=10&saleNumber=SALE&customerName=Admin&branchName=Store&isCancelled=false&sortBy=total&sortDirection=desc
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+# Get sale by id - requires JWT
+GET {{host}}/api/sales/{{saleId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+# Update sale - requires JWT
+# Include existing item ids when you want to update an item instead of replacing it.
+PUT {{host}}/api/sales/{{saleId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "saleNumber": "SALE-2026-0001-UPDATED",
+  "saleDate": "2026-05-30T13:00:00Z",
+  "customerId": "11111111-1111-1111-1111-111111111111",
+  "customerName": "Admin user",
+  "branchId": "22222222-2222-2222-2222-222222222222",
+  "branchName": "Store",
+  "items": [
+    {
+      "id": "{{saleItemId}}",
+      "productId": "33333333-3333-3333-3333-333333333333",
+      "productName": "Notebook",
+      "quantity": 2,
+      "unitPrice": 6999.90
+    }
+  ]
+}
+
+###
+# Cancel sale - requires JWT with role Admin or Manager
+PATCH {{host}}/api/sales/{{saleId}}/cancel
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+# Cancel sale item - requires JWT with role Admin or Manager
+PATCH {{host}}/api/sales/{{saleId}}/items/{{saleItemId}}/cancel
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+# Delete sale - requires JWT
+DELETE {{host}}/api/sales/{{saleId}}
+Accept: application/json
+Authorization: Bearer {{token}}
