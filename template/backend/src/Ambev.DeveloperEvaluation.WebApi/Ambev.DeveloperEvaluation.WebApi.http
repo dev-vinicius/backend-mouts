@@ -1,8 +1,8 @@
 @host = http://localhost:8080
-@token = paste-jwt-token-here
-@userId = paste-user-id-here
-@saleId = paste-sale-id-here
-@saleItemId = paste-sale-item-id-here
+@token = token
+@userId = 00000000-0000-0000-0000-000000000000
+@saleId = 00000000-0000-0000-0000-000000000000
+@saleItemId = 00000000-0000-0000-0000-000000000000
 
 ###
 # Health check
@@ -20,8 +20,8 @@ Content-Type: application/json
   "password": "Password@123",
   "phone": "+5511999999999",
   "email": "admin.user@email.com",
-  "status": "Active",
-  "role": "Admin"
+  "status": 1,
+  "role": 3
 }
 
 ###
@@ -57,23 +57,17 @@ Authorization: Bearer {{token}}
 
 {
   "saleNumber": "SALE-2026-0001",
-  "saleDate": "2026-05-30T12:00:00Z",
-  "customerId": "11111111-1111-1111-1111-111111111111",
-  "customerName": "John Customer",
+  "saleDate": "2026-05-31T12:00:00Z",
+  "customerId": "{{userId}}",
+  "customerName": "Admin user",
   "branchId": "22222222-2222-2222-2222-222222222222",
-  "branchName": "Main Branch",
+  "branchName": "Store",
   "items": [
     {
       "productId": "33333333-3333-3333-3333-333333333333",
-      "productName": "Premium Beer Pack",
-      "quantity": 4,
-      "unitPrice": 10.50
-    },
-    {
-      "productId": "44444444-4444-4444-4444-444444444444",
-      "productName": "Craft Beer Bottle",
-      "quantity": 10,
-      "unitPrice": 6.90
+      "productName": "Notebook",
+      "quantity": 2,
+      "unitPrice": 6999.90
     }
   ]
 }
@@ -86,7 +80,7 @@ Authorization: Bearer {{token}}
 
 ###
 # List sales with filters - requires JWT
-GET {{host}}/api/sales?pageNumber=1&pageSize=10&saleNumber=SALE&customerName=John&branchName=Main&isCancelled=false&sortBy=total&sortDirection=desc
+GET {{host}}/api/sales?pageNumber=1&pageSize=10&saleNumber=SALE&customerName=Admin&branchName=Store&isCancelled=false&sortBy=total&sortDirection=desc
 Accept: application/json
 Authorization: Bearer {{token}}
 
@@ -107,22 +101,16 @@ Authorization: Bearer {{token}}
   "saleNumber": "SALE-2026-0001-UPDATED",
   "saleDate": "2026-05-30T13:00:00Z",
   "customerId": "11111111-1111-1111-1111-111111111111",
-  "customerName": "John Customer Updated",
+  "customerName": "Admin user",
   "branchId": "22222222-2222-2222-2222-222222222222",
-  "branchName": "Main Branch",
+  "branchName": "Store",
   "items": [
     {
       "id": "{{saleItemId}}",
       "productId": "33333333-3333-3333-3333-333333333333",
-      "productName": "Premium Beer Pack",
-      "quantity": 5,
-      "unitPrice": 10.50
-    },
-    {
-      "productId": "55555555-5555-5555-5555-555555555555",
-      "productName": "New Lager Can",
+      "productName": "Notebook",
       "quantity": 2,
-      "unitPrice": 4.75
+      "unitPrice": 6999.90
     }
   ]
 }
